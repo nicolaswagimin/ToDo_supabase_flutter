@@ -14,7 +14,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   supabase_flutter: ^2.5.6
   flutter_dotenv: ^5.1.0
-  file_picker: ^6.1.1
+  file_picker: ^10.3.10
   percent_indicator: ^4.2.3
 
 flutter:

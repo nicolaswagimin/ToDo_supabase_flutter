@@ -13,12 +13,10 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
 
   Future<List<dynamic>> getTasks() async {
-    final data = await Supabase.instance.client
+    return await Supabase.instance.client
         .from('tasks')
         .select()
         .order('created_at');
-
-    return data;
   }
 
   Future<void> toggleTask(String id, bool value) async {
@@ -29,16 +27,6 @@ class _HomePageState extends State<HomePage> {
         .eq('id', id);
 
     setState(() {});
-  }
-
-  double calculateProgress(List tasks) {
-
-    if (tasks.isEmpty) return 0;
-
-    int completed =
-        tasks.where((task) => task['completed'] == true).length;
-
-    return completed / tasks.length;
   }
 
   @override
@@ -58,7 +46,15 @@ class _HomePageState extends State<HomePage> {
             }
 
             final tasks = snapshot.data!;
-            final progress = calculateProgress(tasks);
+
+            int completed =
+                tasks.where((t) => t['completed'] == true).length;
+
+            int pending =
+                tasks.where((t) => t['completed'] == false).length;
+
+            double percent =
+                tasks.isEmpty ? 0 : completed / tasks.length;
 
             return Column(
               children: [
@@ -68,17 +64,17 @@ class _HomePageState extends State<HomePage> {
                 const Text(
                   "ToDo",
                   style: TextStyle(
+                    color: Colors.white,
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
                   ),
                 ),
 
-                const SizedBox(height: 30),
+                const SizedBox(height: 20),
 
-                /// PROGRESS CARD
+                /// CARD
                 Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 25),
+                  margin: const EdgeInsets.symmetric(horizontal: 20),
                   padding: const EdgeInsets.all(20),
 
                   decoration: BoxDecoration(
@@ -90,18 +86,12 @@ class _HomePageState extends State<HomePage> {
                     children: [
 
                       CircularPercentIndicator(
-                        radius: 50,
+                        radius: 45,
                         lineWidth: 10,
-                        percent: progress,
+                        percent: percent,
                         progressColor: const Color(0xff2fbf9f),
                         backgroundColor: Colors.grey.shade200,
-                        center: Text(
-                          "${(progress * 100).toInt()}%",
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        center: Text("${(percent * 100).toInt()}%"),
                       ),
 
                       const SizedBox(width: 20),
@@ -120,11 +110,37 @@ class _HomePageState extends State<HomePage> {
 
                           const SizedBox(height: 10),
 
-                          Text(
-                            "${tasks.length} Tasks",
-                            style: const TextStyle(
-                              color: Colors.grey,
-                            ),
+                          Row(
+                            children: [
+
+                              /// COMPLETED
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 6),
+
+                                decoration: BoxDecoration(
+                                  color: Colors.green.shade100,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+
+                                child: Text("$completed"),
+                              ),
+
+                              const SizedBox(width: 10),
+
+                              /// PENDING
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 6),
+
+                                decoration: BoxDecoration(
+                                  color: Colors.red.shade100,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+
+                                child: Text("$pending"),
+                              ),
+                            ],
                           )
                         ],
                       )
@@ -134,10 +150,10 @@ class _HomePageState extends State<HomePage> {
 
                 const SizedBox(height: 30),
 
-                /// MAIN WHITE PANEL
+                /// WHITE PANEL
                 Expanded(
                   child: Container(
-                    padding: const EdgeInsets.all(25),
+                    padding: const EdgeInsets.all(20),
 
                     decoration: const BoxDecoration(
                       color: Colors.white,
@@ -150,38 +166,25 @@ class _HomePageState extends State<HomePage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
 
-                        Row(
-                          mainAxisAlignment:
-                              MainAxisAlignment.spaceBetween,
-                          children: [
-
-                            const Text(
-                              "Today Tasks",
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-
-                            Text(
-                              "${tasks.where((t) => t['completed']).length} of ${tasks.length}",
-                            ),
-                          ],
+                        Text(
+                          "Today Tasks  $completed of ${tasks.length}",
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
 
                         const SizedBox(height: 10),
 
                         LinearPercentIndicator(
+                          percent: percent,
                           lineHeight: 8,
-                          percent: progress,
                           progressColor: const Color(0xff2fbf9f),
                           backgroundColor: Colors.grey.shade200,
-                          barRadius: const Radius.circular(10),
                         ),
 
-                        const SizedBox(height: 25),
+                        const SizedBox(height: 20),
 
-                        /// TASK LIST
                         Expanded(
                           child: ListView.builder(
                             itemCount: tasks.length,
@@ -190,23 +193,19 @@ class _HomePageState extends State<HomePage> {
                               final task = tasks[index];
 
                               return Container(
-                                margin:
-                                    const EdgeInsets.only(bottom: 15),
-
+                                margin: const EdgeInsets.only(bottom: 10),
                                 padding: const EdgeInsets.all(15),
 
                                 decoration: BoxDecoration(
                                   color: Colors.grey.shade100,
-                                  borderRadius:
-                                      BorderRadius.circular(15),
+                                  borderRadius: BorderRadius.circular(15),
                                 ),
 
                                 child: Row(
                                   children: [
 
                                     Checkbox(
-                                      value:
-                                          task['completed'] ?? false,
+                                      value: task['completed'] ?? false,
                                       activeColor:
                                           const Color(0xff2fbf9f),
                                       onChanged: (value) {
@@ -216,28 +215,19 @@ class _HomePageState extends State<HomePage> {
                                     ),
 
                                     Expanded(
-                                      child: Text(
-                                        task['title'],
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                        ),
-                                      ),
+                                      child: Text(task['title']),
                                     ),
 
                                     Container(
                                       padding:
                                           const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 6,
-                                      ),
+                                              horizontal: 12,
+                                              vertical: 6),
 
                                       decoration: BoxDecoration(
-                                        color: const Color(
-                                                0xff2fbf9f)
-                                            .withOpacity(.2),
+                                        color: Colors.green.shade100,
                                         borderRadius:
-                                            BorderRadius.circular(
-                                                10),
+                                            BorderRadius.circular(10),
                                       ),
 
                                       child: const Text("10 AM"),
@@ -258,25 +248,42 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
 
-      /// ADD TASK BUTTON
       floatingActionButton: FloatingActionButton(
         backgroundColor: const Color(0xff2fbf9f),
         child: const Icon(Icons.add),
 
         onPressed: () {
-
           Navigator.push(
             context,
             MaterialPageRoute(
               builder: (context) => const AddTaskPage(),
             ),
           ).then((_) {
-
             setState(() {});
-
           });
-
         },
+      ),
+
+      /// BOTTOM NAVIGATION
+      bottomNavigationBar: BottomNavigationBar(
+        selectedItemColor: const Color(0xff2fbf9f),
+        items: const [
+
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home),
+            label: "",
+          ),
+
+          BottomNavigationBarItem(
+            icon: Icon(Icons.list),
+            label: "",
+          ),
+
+          BottomNavigationBarItem(
+            icon: Icon(Icons.pie_chart),
+            label: "",
+          ),
+        ],
       ),
     );
   }
